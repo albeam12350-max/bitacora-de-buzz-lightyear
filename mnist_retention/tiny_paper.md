@@ -38,29 +38,25 @@ Las rotaciones utilizan interpolacion bilineal, conservan la resolucion de 28 ×
 
 Para medir la retencion, primero se entrena un modelo en A y se guarda su checkpoint. A partir de estos mismos pesos se ejecutan dos adaptaciones independientes:
 
-\[
-A\longrightarrow
-\begin{cases}
-B & \text{rotacion de 45 grados},\\
-C & \text{rotacion de 90 grados}.
-\end{cases}
-\]
+$$
+A\longrightarrow B\ (45^\circ),\qquad A\longrightarrow C\ (90^\circ).
+$$
 
 La adaptacion a C no comienza desde los pesos obtenidos despues de aprender B. Ambas ramas parten del mismo checkpoint de A. Por lo tanto, cada punto compara dos respuestas distintas de una misma configuracion inicial.
 
 La retencion se define como
 
-\[
-R_{A|B}=\operatorname{Acc}_A(\theta_{A\rightarrow B})
-\]
+$$
+R_{A|B}=\mathrm{Acc}_A(\theta_{A\rightarrow B})
+$$
 
 y
 
-\[
-R_{A|C}=\operatorname{Acc}_A(\theta_{A\rightarrow C}),
-\]
+$$
+R_{A|C}=\mathrm{Acc}_A(\theta_{A\rightarrow C}),
+$$
 
-donde \(R_{A|B}\) es la exactitud que permanece en A despues de aprender B y \(R_{A|C}\) es la exactitud que permanece despues de aprender C.
+donde $R_{A|B}$ es la exactitud que permanece en A despues de aprender B y $R_{A|C}$ es la exactitud que permanece despues de aprender C.
 
 ### 3.2 Experimento 1: poblacion heterogenea con presupuesto fijo
 
@@ -72,9 +68,9 @@ Despues de obtener cada checkpoint, se crean dos copias. Una copia se adapta a B
 
 De esta manera, todos los modelos reciben el mismo presupuesto posterior de adaptacion, pero no necesariamente terminan con la misma exactitud en B o C. Cada punto de la primera figura representa
 
-\[
+$$
 \left(R_{A|B}^{500},R_{A|C}^{500}\right).
-\]
+$$
 
 La pregunta de este experimento es:
 
@@ -86,20 +82,20 @@ El segundo experimento utiliza 100 modelos obtenidos mediante inicializaciones i
 
 Desde cada checkpoint A se crean nuevamente dos ramas independientes. Una rama aprende B y otra aprende C. En ambas se utiliza Elastic Weight Consolidation. EWC estima que parametros son importantes para A mediante una aproximacion diagonal de la informacion de Fisher y penaliza sus cambios durante la nueva tarea:
 
-\[
-\mathcal{L}=\operatorname{CE}_{\mathrm{destino}}
+$$
+\mathcal{L}=\mathrm{CE}_{\mathrm{destino}}
 +\frac{\lambda}{2}\sum_iF_i(\theta_i-\theta_{A,i})^2.
-\]
+$$
 
-Se utiliza \(\lambda=10\) y 500 ejemplos de A para estimar la Fisher. Cada adaptacion se evalua cada diez actualizaciones y se detiene cuando alcanza al menos 90% de exactitud en la tarea destino. En ese momento se mide la exactitud que permanece en A.
+Se utiliza $\lambda=10$ y 500 ejemplos de A para estimar la Fisher. Cada adaptacion se evalua cada diez actualizaciones y se detiene cuando alcanza al menos 90% de exactitud en la tarea destino. En ese momento se mide la exactitud que permanece en A.
 
 En este experimento no se controla que todos entrenen durante la misma cantidad de tiempo. Algunos modelos necesitan mas actualizaciones que otros. Lo que se controla es la condicion de llegada: todos se evaluan despues de alcanzar un desempeno comparable en B o C.
 
 Cada punto de la segunda figura representa
 
-\[
+$$
 \left(R_{A|B}^{90\%},R_{A|C}^{90\%}\right).
-\]
+$$
 
 La pregunta de este experimento es:
 
@@ -120,7 +116,7 @@ Tabla 1. Diferencias entre los dos experimentos de retencion.
 | Adaptacion a B y C | 500 actualizaciones | Hasta alcanzar al menos 90% |
 | Tiempo de adaptacion | Igual para todos | Variable |
 | Condicion final en B y C | No igualada | Aproximadamente comparable |
-| EWC | No | Si, \(\lambda=10\) |
+| EWC | No | Si, $\lambda=10$ |
 | Pregunta | Retencion con igual presupuesto | Retencion al alcanzar igual objetivo |
 
 La primera figura describe el patron amplio de la poblacion experimental. La segunda funciona como una evaluacion mas controlada de modelos independientes, aunque introduce EWC y un numero variable de actualizaciones. Por esta razon, los dos valores de correlacion no son estimaciones del mismo protocolo y no deben compararse como si una figura reemplazara a la otra.
@@ -137,15 +133,15 @@ Figura 1. Retencion de la tarea A despues de adaptar cada checkpoint a B=45 grad
 
 En el conjunto completo de 450 modelos, la correlacion entre ambas retenciones es
 
-\[
+$$
 r=0.753.
-\]
+$$
 
 Por lo tanto, los modelos que conservaron mejor A despues de aprender B tambien tendieron a conservarla mejor despues de aprender C. Este resultado muestra una consistencia global en la respuesta al olvido ante dos cambios relacionados.
 
-Todos los puntos aparecen debajo de la linea \(y=x\). En promedio, la retencion de A despues de B es 0.675 y la retencion despues de C es 0.416. La diferencia es de aproximadamente 25.9 puntos porcentuales. La rotacion de 90 grados ocasiona mas olvido que la rotacion de 45 grados, aunque el orden relativo de los modelos conserva cierta consistencia.
+Todos los puntos aparecen debajo de la linea $y=x$. En promedio, la retencion de A despues de B es 0.675 y la retencion despues de C es 0.416. La diferencia es de aproximadamente 25.9 puntos porcentuales. La rotacion de 90 grados ocasiona mas olvido que la rotacion de 45 grados, aunque el orden relativo de los modelos conserva cierta consistencia.
 
-La magnitud de la asociacion cambia segun el protocolo utilizado para generar los modelos (Tabla 2). Los random restarts presentan una correlacion moderada de 0.428. Los repulsive ensembles presentan una correlacion de 0.009, practicamente nula. Los snapshot ensembles presentan la relacion mas alta, con \(r=0.879\).
+La magnitud de la asociacion cambia segun el protocolo utilizado para generar los modelos (Tabla 2). Los random restarts presentan una correlacion moderada de 0.428. Los repulsive ensembles presentan una correlacion de 0.009, practicamente nula. Los snapshot ensembles presentan la relacion mas alta, con $r=0.879$.
 
 Tabla 2. Correlacion entre retencion de A despues de B y despues de C.
 
@@ -158,7 +154,7 @@ Tabla 2. Correlacion entre retencion de A despues de B y despues de C.
 
 En random restarts, controlar la exactitud inicial en A y la poblacion conserva una correlacion aproximada de 0.401. Este grupo ofrece la evidencia mas directa dentro del primer experimento, porque sus modelos proceden de inicializaciones independientes.
 
-La elevada correlacion de snapshots requiere una interpretacion diferente. Los 150 puntos verdes proceden de solamente 15 trayectorias y cada trayectoria aporta diez checkpoints sucesivos. Los snapshots tardios han recibido mas entrenamiento en A y retienen mejor frente a ambos destinos. La exactitud inicial en A correlaciona 0.812 con \(R_{A|B}\) y 0.803 con \(R_{A|C}\).
+La elevada correlacion de snapshots requiere una interpretacion diferente. Los 150 puntos verdes proceden de solamente 15 trayectorias y cada trayectoria aporta diez checkpoints sucesivos. Los snapshots tardios han recibido mas entrenamiento en A y retienen mejor frente a ambos destinos. La exactitud inicial en A correlaciona 0.812 con $R_{A|B}$ y 0.803 con $R_{A|C}$.
 
 Cuando se resta a cada retencion la media correspondiente a su ciclo, la correlacion cambia de 0.879 a -0.038. Por lo tanto, gran parte de la linea verde se explica por el entrenamiento acumulado y no por diferencias entre snapshots con el mismo nivel de madurez.
 
@@ -176,9 +172,9 @@ Figura 3. Retencion de A despues de adaptarse independientemente a B y C en 100 
 
 La correlacion de Pearson entre ambas retenciones es
 
-\[
+$$
 r=0.232,
-\]
+$$
 
 con un intervalo bootstrap de 95% entre 0.080 y 0.382. La correlacion de Spearman es 0.234. Todos los modelos alcanzan el objetivo en A, B y C.
 
