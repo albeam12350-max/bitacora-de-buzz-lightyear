@@ -68,7 +68,7 @@ El desempeno se evalua en la primera actualizacion y despues cada 50 actualizaci
 La reconstruccion se binariza con un umbral de 0.5. Se calcula la exactitud por pixel y la interseccion sobre union,
 
 $$
-\operatorname{IoU}=\frac{|\hat{Y}\cap Y|}{|\hat{Y}\cup Y|}.
+\mathrm{IoU}=\frac{|\hat{Y}\cap Y|}{|\hat{Y}\cup Y|}.
 $$
 
 La IoU evalua el solapamiento de la forma reconstruida. La exactitud por pixel se utiliza como medida complementaria, aunque puede aumentar debido a la gran cantidad de pixeles de fondo. Tambien se registra la media de las activaciones de memoria. Aunque el archivo de resultados denomina esta medida `memory_ones_ratio`, la memoria es continua y el valor no representa literalmente una proporcion de bits iguales a uno.
