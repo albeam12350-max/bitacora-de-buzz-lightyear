@@ -1,149 +1,167 @@
-# Misma funcion hoy, distinto potencial manana: consistencia de la retencion ante nuevas tareas
+# Misma función hoy, distinto potencial mañana: consistencia de la retención ante nuevas tareas
 
-Inteligencia Artificial Experimental — Unidad 3
+**Inteligencia Artificial Experimental — Unidad 3**
 
-## 1. Introduccion
+## Resumen
 
-Los modelos de aprendizaje automatico suelen evaluarse de acuerdo con su desempeno en una tarea actual. Si dos redes alcanzan una exactitud similar, normalmente se consideran soluciones equivalentes. Sin embargo, esta comparacion no permite saber como responderan cuando tengan que aprender algo nuevo. Dos modelos que hoy producen resultados parecidos pueden conservar cantidades diferentes de su conocimiento previo despues de adaptarse a otra tarea.
+Dos redes neuronales pueden alcanzar una exactitud similar en una tarea y, sin embargo, conservar cantidades diferentes de ese conocimiento cuando aprenden algo nuevo. Este trabajo estudia si la retención observada después de aprender una primera tarea se relaciona con la retención después de aprender una segunda tarea. Para ello se construyeron tres tareas a partir de MNIST: imágenes sin rotación, imágenes rotadas 45 grados e imágenes rotadas 90 grados. Se realizaron dos experimentos. El primero comparó 450 checkpoints generados mediante reinicios aleatorios, snapshot ensembles y ensambles repulsivos. Cada checkpoint recibió 500 actualizaciones independientes en las dos tareas destino. La correlación entre ambas retenciones fue de 0.753. El segundo experimento utilizó 100 inicializaciones independientes y Elastic Weight Consolidation. Cada modelo se evaluó después de alcanzar al menos 90% de exactitud en la tarea destino. En este caso, la correlación fue de 0.232, con un intervalo bootstrap de 95% entre 0.080 y 0.382. Los resultados muestran una asociación positiva entre ambas retenciones, aunque su magnitud depende de la población y del protocolo experimental.
 
-Esta diferencia es importante en sistemas que deben continuar aprendiendo. Cuando una red se entrena en una tarea nueva, sus parametros cambian y parte de la informacion anterior puede perderse. Este fenomeno se conoce como olvido catastrofico. Algunos modelos pueden ser mas resistentes que otros, incluso cuando todos resolvian de manera similar la tarea inicial.
+## 1. Introducción
 
-A partir de esta idea surge la pregunta: ¿los modelos que conservan mejor una tarea despues de aprender un primer cambio tambien tienden a conservarla mejor despues de aprender un segundo cambio? Si esto ocurre, la respuesta del modelo ante una tarea conocida podria aportar informacion sobre su estabilidad frente a tareas futuras.
+Actualmente, los modelos de aprendizaje automático suelen evaluarse de acuerdo con su desempeño en una tarea definida previamente. Si dos redes alcanzan una exactitud similar, normalmente se consideran soluciones equivalentes. Sin embargo, esta comparación no permite saber cómo responderán cuando deban aprender algo nuevo. Dos modelos que hoy producen resultados parecidos pueden conservar cantidades diferentes de su conocimiento previo después de adaptarse a otra tarea.
 
-La intuicion puede resumirse como **misma funcion hoy, distinto potencial manana**. El desempeno actual describe lo que un sistema ya sabe hacer, pero no describe completamente lo que podra conservar cuando cambie el ambiente. Desde la perspectiva de la Unidad 3, esta idea se relaciona con la evolvabilidad: sistemas con comportamientos actuales similares pueden poseer configuraciones internas diferentes y, por lo tanto, distinta capacidad para responder a cambios posteriores.
+Esta diferencia es importante en sistemas que deben continuar aprendiendo después de su entrenamiento inicial. Cuando una red aprende una tarea nueva, los cambios en sus parámetros pueden reducir su desempeño en tareas anteriores. Este fenómeno se conoce como olvido catastrófico y constituye uno de los problemas centrales del aprendizaje continuo (McCloskey & Cohen, 1989; Parisi et al., 2019). Por esta razón, no solamente resulta importante medir cuánto aprende un modelo, sino también cuánto conocimiento conserva durante la adaptación.
 
-En este trabajo se utiliza una analogia computacional. La poblacion corresponde a un conjunto de redes neuronales, la variabilidad se representa mediante diferentes configuraciones de pesos y los cambios ambientales se implementan mediante rotaciones de MNIST. El procedimiento no es un algoritmo genetico, porque no existen generaciones, reproduccion, mutacion ni recombinacion. Las redes se entrenan mediante descenso de gradiente y despues se compara su respuesta ante nuevas tareas.
+A partir de esta problemática surge la pregunta: ¿los modelos que conservan mejor una tarea después de aprender un primer cambio también tienden a conservarla mejor después de aprender un segundo cambio? Si esto ocurre, la respuesta del modelo ante una tarea conocida podría aportar información sobre su estabilidad frente a tareas futuras.
 
-Para estudiar esta pregunta se realizan dos experimentos. El primero utiliza una poblacion amplia de 450 modelos obtenidos mediante diferentes protocolos de entrenamiento. Todos reciben el mismo numero de actualizaciones para aprender dos tareas nuevas. Este experimento permite observar el patron general de retencion en una poblacion heterogenea. El segundo utiliza 100 inicializaciones independientes y detiene el entrenamiento cuando cada modelo alcanza una condicion de desempeno comparable. Este segundo experimento busca reducir las diferencias de madurez y obtener una estimacion mas controlada de la relacion entre ambas retenciones.
+La intuición puede resumirse como **misma función hoy, distinto potencial mañana**. El desempeño actual describe lo que un sistema ya sabe hacer, pero no describe completamente lo que podrá conservar cuando cambie el ambiente. Desde la perspectiva de la Unidad 3, esta idea se relaciona con la evolvabilidad: sistemas que presentan comportamientos actuales similares pueden poseer configuraciones internas diferentes y, por lo tanto, distinta capacidad para responder a cambios posteriores (Wagner & Altenberg, 1996).
 
-## 2. Pregunta de investigacion e hipotesis
+En este trabajo se utiliza una analogía computacional de esta idea. La población corresponde a un conjunto de redes neuronales, la variabilidad se representa mediante diferentes configuraciones de pesos y los cambios ambientales se implementan mediante rotaciones de MNIST. El procedimiento no es un algoritmo genético, porque no existen generaciones, reproducción, mutación ni recombinación. Las redes se entrenan mediante descenso de gradiente y posteriormente se compara su respuesta ante nuevas tareas.
 
-Los modelos que conservan mejor la tarea original despues de aprender una rotacion de 45 grados tambien tienden a conservarla mejor despues de aprender una rotacion de 90 grados?
+El objetivo de esta investigación es estudiar si la resistencia al olvido presenta cierta consistencia entre tareas destino. Para responder esta pregunta se realizan dos experimentos. El primero utiliza una población amplia y heterogénea de 450 modelos evaluados con el mismo presupuesto de adaptación. El segundo utiliza 100 inicializaciones independientes y compara los modelos después de alcanzar condiciones de desempeño semejantes. Esta combinación permite observar el patrón general y, al mismo tiempo, estudiar cuánto de ese patrón permanece bajo un protocolo más controlado.
 
-Se plantea que redes con desempeno similar en la tarea inicial pueden poseer diferente resistencia al olvido. Si esta resistencia constituye una propiedad parcialmente transferible de su configuracion, la retencion observada despues de aprender una primera tarea deberia correlacionarse con la retencion observada despues de aprender otra tarea relacionada.
+## 2. Antecedentes y contribución
 
-El primer experimento busca identificar esta relacion en una poblacion amplia de modelos generados de distintas maneras. Se espera que la heterogeneidad de la poblacion permita observar diferencias grandes de retencion, aunque tambien puede introducir efectos asociados con el protocolo y la cantidad de entrenamiento inicial.
+El olvido catastrófico se estudia desde los primeros trabajos sobre aprendizaje secuencial en redes conexionistas. McCloskey y Cohen (1989) mostraron que aprender información nueva puede interferir de manera abrupta con representaciones adquiridas anteriormente. El aprendizaje continuo busca reducir esta interferencia y permitir que un sistema incorpore tareas nuevas sin perder de manera desproporcionada las anteriores (Parisi et al., 2019).
 
-El segundo experimento busca evaluar la misma pregunta bajo condiciones mas comparables. Se espera que al utilizar inicializaciones independientes y detener el entrenamiento al alcanzar objetivos comunes se reduzcan los efectos de madurez. Si la retencion es una propiedad parcialmente estable del modelo, la correlacion deberia permanecer positiva, aunque podria ser menor que en la poblacion heterogenea.
+Una estrategia para reducir el olvido es Elastic Weight Consolidation (EWC). Este método estima qué parámetros fueron importantes para una tarea anterior mediante una aproximación diagonal de la información de Fisher. Durante el aprendizaje de una tarea nueva, EWC penaliza los cambios en esos parámetros (Kirkpatrick et al., 2017). En este trabajo, EWC se utiliza en el segundo experimento para comparar modelos que alcanzan una condición de desempeño semejante en cada tarea destino.
 
-En este trabajo, retencion se refiere a la exactitud que permanece en la tarea inicial despues de adaptar el modelo a una tarea destino. Una correlacion entre retenciones indica consistencia en la estabilidad del conocimiento previo. No demuestra por si sola que un modelo aprenda correctamente la tarea nueva o que lo haga con mayor rapidez.
+MNIST es un conjunto de imágenes de dígitos manuscritos utilizado ampliamente para estudiar redes neuronales y métodos de aprendizaje basado en gradientes (LeCun et al., 1998). Una extensión común en aprendizaje continuo consiste en construir tareas mediante diferentes rotaciones de las imágenes. Este protocolo permite modificar la distribución visual sin cambiar las clases. Lopez-Paz y Ranzato (2017) utilizaron Rotated MNIST para estudiar transferencia y olvido entre tareas secuenciales.
 
-## 3. Metodologia
+Además de utilizar inicializaciones independientes, este trabajo considera snapshots y ensambles repulsivos. Los snapshot ensembles guardan diferentes checkpoints de una misma trayectoria mediante ciclos de la tasa de aprendizaje. De esta forma, una sola trayectoria puede producir varias soluciones candidatas (Huang et al., 2017). Por otro lado, los ensambles repulsivos incorporan interacciones que buscan mantener diversidad entre las funciones representadas por sus miembros (D’Angelo & Fortuin, 2021).
 
-### 3.1 Tareas y modelo
+Los trabajos anteriores proponen métodos para construir poblaciones o reducir el olvido. La contribución de este experimento es diferente. Se busca evaluar si la retención de una misma tarea inicial presenta consistencia frente a dos tareas destino. Para ello se comparan dos protocolos: una población heterogénea con presupuesto fijo y una población de inicializaciones independientes evaluada después de alcanzar una condición de desempeño comparable. La propuesta no introduce un nuevo método de aprendizaje continuo. Su contribución consiste en estudiar si la retención observada frente a un cambio contiene información sobre la retención frente a otro.
 
-Se definen tres tareas a partir de MNIST. La tarea A contiene las imagenes originales sin rotacion. La tarea B rota las imagenes 45 grados y la tarea C las rota 90 grados. El conjunto oficial de entrenamiento se divide de manera fija en 50,000 ejemplos de entrenamiento y 10,000 de validacion. La division se realiza antes de aplicar las transformaciones, por lo que los mismos identificadores aparecen en A, B y C.
+## 3. Pregunta de investigación e hipótesis
 
-Las rotaciones utilizan interpolacion bilineal, conservan la resolucion de 28 × 28 pixeles y utilizan fondo negro. Todos los modelos comparten una red multicapa con arquitectura 784–256–256–10 y activaciones ReLU.
+**Pregunta de investigación.** ¿Los modelos que conservan mejor la tarea original después de aprender una rotación de 45 grados también tienden a conservarla mejor después de aprender una rotación de 90 grados?
 
-Para medir la retencion, primero se entrena un modelo en A y se guarda su checkpoint. A partir de estos mismos pesos se ejecutan dos adaptaciones independientes:
+Se plantea que redes con desempeño similar en la tarea inicial pueden poseer diferente resistencia al olvido. Si esta resistencia constituye una propiedad parcialmente estable de su configuración, la retención observada después de aprender una primera tarea debería correlacionarse positivamente con la retención después de aprender otra tarea relacionada.
 
-$$
-A\longrightarrow B\ (45^\circ),\qquad A\longrightarrow C\ (90^\circ).
-$$
+El primer experimento busca identificar esta relación en una población amplia de modelos generados de distintas maneras. El segundo experimento busca evaluar la misma pregunta bajo condiciones más comparables. Se espera que la correlación del segundo experimento sea menor, porque se reducen algunas diferencias de madurez y de protocolo, pero que permanezca positiva si existe una componente transferible de la retención.
 
-La adaptacion a C no comienza desde los pesos obtenidos despues de aprender B. Ambas ramas parten del mismo checkpoint de A. Por lo tanto, cada punto compara dos respuestas distintas de una misma configuracion inicial.
+En este trabajo, retención se refiere a la exactitud que permanece en la tarea inicial después de adaptar el modelo a una tarea destino. Una correlación entre retenciones indica consistencia en la estabilidad del conocimiento previo. No demuestra por sí sola que un modelo aprenda correctamente la tarea nueva, que lo haga con mayor rapidez o que exista una relación causal entre ambas medidas.
 
-La retencion se define como
+## 4. Método
 
-$$
-R_{A|B}=\mathrm{Acc}_A(\theta_{A\rightarrow B})
-$$
+### 4.1 Datos y tareas
+
+Se utiliza MNIST, que contiene imágenes de 28 × 28 píxeles correspondientes a diez clases de dígitos manuscritos (LeCun et al., 1998). El conjunto oficial de entrenamiento se divide de manera fija en 50,000 imágenes para entrenamiento y 10,000 para validación. El conjunto oficial de prueba contiene 10,000 imágenes adicionales. Las retenciones y correlaciones presentadas en este trabajo se calculan sobre la división de validación.
+
+La división se realiza antes de aplicar las transformaciones. Por lo tanto, los mismos identificadores de imagen aparecen en las tres tareas:
+
+- **Tarea A:** MNIST sin rotación.
+- **Tarea B:** MNIST rotado 45 grados.
+- **Tarea C:** MNIST rotado 90 grados.
+
+Las rotaciones utilizan interpolación bilineal, conservan la resolución de 28 × 28 píxeles y utilizan fondo negro. Este diseño permite estudiar cambios visuales relacionados sin modificar las etiquetas.
+
+### 4.2 Modelo
+
+Todos los candidatos utilizan la misma red multicapa. La entrada de 784 valores corresponde a la imagen aplanada. La red contiene dos capas ocultas de 256 unidades con activaciones ReLU y una salida de diez logits:
+
+\[
+784\rightarrow256\rightarrow256\rightarrow10.
+\]
+
+El modelo no utiliza dropout ni normalización por lotes. Esta arquitectura se mantiene fija para que las diferencias observadas dependan de los pesos y del protocolo de entrenamiento, no de cambios en la estructura de la red.
+
+### 4.3 Ramas independientes de adaptación
+
+Primero se entrena cada modelo en A y se guarda su checkpoint. Después se crean dos copias independientes. Una copia aprende B y la otra aprende C. La adaptación a C no comienza desde los pesos obtenidos después de aprender B. Ambas ramas parten del mismo checkpoint de A.
+
+![Flujo del procedimiento experimental](entrega/diagrama_flujo.png)
+
+**Figura 1.** Procedimiento general para obtener un punto del análisis. El modelo se entrena primero en A. Después se guardan sus pesos y se crean dos ramas independientes. Una copia aprende B y otra aprende C. Finalmente, ambas copias se evalúan nuevamente en A para comparar cuánto conocimiento conservaron.
+
+La retención se define como
+
+\[
+R_{A|B}=\operatorname{Acc}_A(\theta_{A\rightarrow B})
+\]
 
 y
 
-$$
-R_{A|C}=\mathrm{Acc}_A(\theta_{A\rightarrow C}),
-$$
+\[
+R_{A|C}=\operatorname{Acc}_A(\theta_{A\rightarrow C}).
+\]
 
-donde $R_{A|B}$ es la exactitud que permanece en A despues de aprender B y $R_{A|C}$ es la exactitud que permanece despues de aprender C.
+Un valor mayor representa una mayor conservación de A y, por lo tanto, menos olvido.
 
-### 3.2 Experimento 1: poblacion heterogenea con presupuesto fijo
+### 4.4 Experimento 1: población heterogénea
 
-El primer experimento utiliza 450 checkpoints generados mediante tres protocolos. Los random restarts corresponden a 150 modelos entrenados desde inicializaciones independientes. Los repulsive ensembles corresponden a 150 modelos entrenados en grupos e incluyen una penalizacion que busca producir comportamientos funcionalmente diferentes. Los snapshot ensembles corresponden a 150 checkpoints obtenidos a lo largo de 15 trayectorias de entrenamiento. Cada trayectoria aporta diez snapshots tomados despues de diferentes cantidades acumuladas de entrenamiento.
+El primer experimento utiliza 450 checkpoints generados mediante tres protocolos:
 
-La intuicion de este experimento es observar la relacion entre retenciones en una poblacion amplia. Los modelos no se encuentran completamente igualados. Fueron generados con protocolos diferentes y, en el caso de los snapshots, algunos checkpoints recibieron mas entrenamiento en A que otros. Esta heterogeneidad permite observar un rango amplio de comportamientos, pero tambien puede aumentar la correlacion si una misma variable, como la madurez, mejora ambas retenciones.
+- 150 random restarts entrenados desde inicializaciones independientes.
+- 150 snapshot ensembles obtenidos de 15 trayectorias, con diez checkpoints por trayectoria.
+- 150 repulsive ensembles entrenados en grupos con una penalización de similitud funcional.
 
-Despues de obtener cada checkpoint, se crean dos copias. Una copia se adapta a B y otra a C. Ambas adaptaciones realizan exactamente 500 actualizaciones de Adam con tasa de aprendizaje 0.001 y lotes de 128 ejemplos. Al terminar, se evalua nuevamente la exactitud en A.
+Los random restarts y los miembros repulsivos se entrenan durante 20 épocas en A. En random restarts se conserva el checkpoint con mejor exactitud de validación. Los snapshots se guardan al final de diez ciclos de tres épocas; por esta razón, los checkpoints tardíos han recibido más entrenamiento acumulado.
 
-De esta manera, todos los modelos reciben el mismo presupuesto posterior de adaptacion, pero no necesariamente terminan con la misma exactitud en B o C. Cada punto de la primera figura representa
+Después de obtener cada checkpoint, se crean dos copias. Una copia se adapta a B y otra a C. Cada adaptación realiza exactamente 500 actualizaciones de Adam, con tasa de aprendizaje 0.001 y lotes de 128 ejemplos. Al terminar, se evalúa nuevamente la exactitud en A. Cada punto representa
 
-$$
+\[
 \left(R_{A|B}^{500},R_{A|C}^{500}\right).
-$$
+\]
 
-La pregunta de este experimento es:
+Este experimento controla el número de actualizaciones posteriores, pero no iguala la madurez inicial ni la exactitud final alcanzada en B y C.
 
-> Cuando una poblacion heterogenea recibe el mismo presupuesto de adaptacion, los modelos que olvidan menos A al aprender B tambien olvidan menos A al aprender C?
+### 4.5 Experimento 2: condición de desempeño comparable
 
-### 3.3 Experimento 2: inicializaciones independientes con condicion comparable
+El segundo experimento utiliza 100 inicializaciones independientes. Cada red se entrena en A y se evalúa cada diez actualizaciones. El entrenamiento se detiene cuando alcanza al menos 90% de exactitud de validación o cuando llega al límite de 4,000 actualizaciones.
 
-El segundo experimento utiliza 100 modelos obtenidos mediante inicializaciones independientes. Todos siguen el mismo protocolo. Cada red se entrena en A y el entrenamiento se detiene cuando alcanza al menos 90% de exactitud de validacion. De esta manera, los checkpoints iniciales parten de una condicion de desempeno aproximadamente comparable, aunque no todos requieren el mismo numero de actualizaciones para alcanzarla.
+Desde el mismo checkpoint A se crean dos ramas independientes. Ambas utilizan EWC con \(\lambda=10\). La diagonal de la información de Fisher se estima con 500 ejemplos de A. La función objetivo es
 
-Desde cada checkpoint A se crean nuevamente dos ramas independientes. Una rama aprende B y otra aprende C. En ambas se utiliza Elastic Weight Consolidation. EWC estima que parametros son importantes para A mediante una aproximacion diagonal de la informacion de Fisher y penaliza sus cambios durante la nueva tarea:
-
-$$
-\mathcal{L}=\mathrm{CE}_{\mathrm{destino}}
+\[
+\mathcal{L}=\operatorname{CE}_{\mathrm{destino}}
 +\frac{\lambda}{2}\sum_iF_i(\theta_i-\theta_{A,i})^2.
-$$
+\]
 
-Se utiliza $\lambda=10$ y 500 ejemplos de A para estimar la Fisher. Cada adaptacion se evalua cada diez actualizaciones y se detiene cuando alcanza al menos 90% de exactitud en la tarea destino. En ese momento se mide la exactitud que permanece en A.
+Cada adaptación se detiene cuando alcanza al menos 90% de exactitud en B o C. El número de actualizaciones puede variar entre modelos. Cada punto representa
 
-En este experimento no se controla que todos entrenen durante la misma cantidad de tiempo. Algunos modelos necesitan mas actualizaciones que otros. Lo que se controla es la condicion de llegada: todos se evaluan despues de alcanzar un desempeno comparable en B o C.
+\[
+\left(R_{A|B}^{90\%},R_{A|C}^{90\%}\right).
+\]
 
-Cada punto de la segunda figura representa
+Este experimento busca igualar aproximadamente la condición de desempeño, pero no el tiempo de entrenamiento. Además, utiliza EWC, mientras que el primer experimento no lo utiliza.
 
-$$
-\left(R_{A|B}^{0.90},R_{A|C}^{0.90}\right).
-$$
+### 4.6 Comparaciones, controles y métricas
 
-La pregunta de este experimento es:
+La correlación de Pearson se utiliza como medida principal de asociación lineal entre ambas retenciones. La correlación de Spearman se utiliza como medida complementaria de asociación monotónica. En el segundo experimento se calcula un intervalo de confianza bootstrap de 95% para Pearson mediante 5,000 remuestras y semilla 0.
 
-> Cuando los modelos son independientes y se comparan despues de alcanzar un objetivo comun, la retencion frente a B sigue relacionada con la retencion frente a C?
+En el primer experimento, las correlaciones también se calculan por protocolo de generación. Debido a que los snapshots de una misma trayectoria no son independientes, se analiza el efecto del ciclo de entrenamiento. Para ello se resta a cada retención la media del ciclo correspondiente y se calcula nuevamente la correlación entre los residuos.
 
-### 3.4 Diferencias entre los experimentos
+También se comparan las retenciones medias después de B y C. Esta comparación permite observar cuál de las tareas produce mayor olvido, aunque no constituye una medida formal de distancia entre tareas.
 
-Los dos experimentos utilizan los mismos ejes conceptuales, pero cada punto se obtiene de forma diferente. La Tabla 1 resume estas diferencias.
+## 5. Implementación
 
-Tabla 1. Diferencias entre los dos experimentos de retencion.
+Se desarrolló una herramienta experimental que automatiza el procedimiento mostrado en la Figura 1. La herramienta prepara las tres versiones de MNIST, entrena cada red en A, guarda sus pesos y crea dos copias independientes. Después adapta una copia a B y otra a C, vuelve a evaluar ambas en A y registra las dos retenciones asociadas con el mismo checkpoint.
 
-| Aspecto | Experimento 1 | Experimento 2 |
-|---|---|---|
-| Numero de modelos | 450 | 100 |
-| Generacion de A | Tres protocolos | Un protocolo comun |
-| Independencia | Parcial | Inicializaciones independientes |
-| Entrenamiento previo en A | Variable | Hasta alcanzar al menos 90% |
-| Adaptacion a B y C | 500 actualizaciones | Hasta alcanzar al menos 90% |
-| Tiempo de adaptacion | Igual para todos | Variable |
-| Condicion final en B y C | No igualada | Aproximadamente comparable |
-| EWC | No | Si, $\lambda=10$ |
-| Pregunta | Retencion con igual presupuesto | Retencion al alcanzar igual objetivo |
+En el primer experimento, la herramienta genera las tres poblaciones de modelos y aplica a cada checkpoint el mismo presupuesto de 500 actualizaciones en B y C. Las adaptaciones utilizan optimizadores nuevos, por lo que ninguna rama conserva el estado del optimizador utilizado para entrenar A. Al terminar cada rama, la herramienta guarda la exactitud alcanzada en la tarea destino y la exactitud que permanece en A. Para el análisis de este trabajo se utiliza esta última medida.
 
-La primera figura describe el patron amplio de la poblacion experimental. La segunda funciona como una evaluacion mas controlada de modelos independientes, aunque introduce EWC y un numero variable de actualizaciones. Por esta razon, los dos valores de correlacion no son estimaciones del mismo protocolo y no deben compararse como si una figura reemplazara a la otra.
+En el segundo experimento, la herramienta genera 100 inicializaciones independientes y revisa su exactitud cada diez actualizaciones. Primero detiene el entrenamiento en A cuando el modelo alcanza al menos 90%. Después calcula la importancia de los parámetros de A mediante la información de Fisher. A partir del mismo checkpoint, adapta una copia a B y otra a C utilizando EWC. Cada rama termina cuando alcanza al menos 90% en la tarea destino o cuando llega al límite de actualizaciones.
 
-## 4. Resultados
+Para asegurar que los resultados puedan compararse, la división de MNIST permanece fija durante todo el experimento. También se fijan las semillas utilizadas para inicializar los modelos y ordenar los minibatches. Cada registro conserva el método de generación, la población, el índice del modelo, la exactitud inicial en A, la retención después de B y la retención después de C.
 
-### 4.1 Experimento 1: correlacion en la poblacion heterogenea
+Finalmente, la herramienta reúne los resultados individuales en una tabla, calcula las correlaciones de Pearson y Spearman y genera las gráficas de dispersión. En el segundo experimento también realiza 5,000 remuestras bootstrap para estimar el intervalo de confianza de Pearson. De esta manera, el mismo procedimiento permite ejecutar el entrenamiento, construir los pares de retención y reproducir las comparaciones presentadas en la siguiente sección.
 
-La Figura 1 presenta el resultado central del primer experimento. Cada punto corresponde a un checkpoint de A adaptado separadamente a B y C. El eje horizontal muestra la exactitud que permanece en A despues de aprender B y el eje vertical muestra la exactitud que permanece despues de aprender C.
+## 6. Experimentos y resultados preliminares
 
-![Retencion de A despues de B frente a retencion despues de C](codigo/figures/retention_experiment1.png)
+### 6.1 Experimento 1: población heterogénea
 
-Figura 1. Retencion de la tarea A despues de adaptar cada checkpoint a B=45 grados y C=90 grados. Azul: random restarts; rojo: repulsive ensembles; verde: snapshot ensembles. Todos los modelos se incluyen de la misma manera. La linea discontinua representa igual retencion frente a ambos destinos.
+La Figura 2 presenta la relación entre ambas retenciones para los 450 checkpoints. El eje horizontal muestra la exactitud que permanece en A después de aprender B y el eje vertical muestra la exactitud que permanece después de aprender C.
 
-En el conjunto completo de 450 modelos, la correlacion entre ambas retenciones es
+![Retención de A después de B frente a retención después de C](codigo/figures/retention_experiment1.png)
 
-$$
-r=0.753.
-$$
+**Figura 2.** Retención de A después de adaptar cada checkpoint a B=45 grados y C=90 grados. Azul: random restarts; rojo: repulsive ensembles; verde: snapshot ensembles. La línea discontinua representa igual retención frente a ambos destinos.
 
-Por lo tanto, los modelos que conservaron mejor A despues de aprender B tambien tendieron a conservarla mejor despues de aprender C. Este resultado muestra una consistencia global en la respuesta al olvido ante dos cambios relacionados.
+En el conjunto completo, la correlación de Pearson fue de 0.753 y la correlación de Spearman fue de 0.556. Por lo tanto, los modelos que conservaron mejor A después de aprender B también tendieron a conservarla mejor después de aprender C.
 
-Todos los puntos aparecen debajo de la linea $y=x$. En promedio, la retencion de A despues de B es 0.675 y la retencion despues de C es 0.416. La diferencia es de aproximadamente 25.9 puntos porcentuales. La rotacion de 90 grados ocasiona mas olvido que la rotacion de 45 grados, aunque el orden relativo de los modelos conserva cierta consistencia.
+La retención media después de B fue de 0.675 y la retención media después de C fue de 0.416. La diferencia fue de aproximadamente 25.9 puntos porcentuales. Todos los puntos aparecen debajo de la línea \(y=x\), lo que indica que C produjo más olvido que B en este protocolo.
 
-La magnitud de la asociacion cambia segun el protocolo utilizado para generar los modelos (Tabla 2). Los random restarts presentan una correlacion moderada de 0.428. Los repulsive ensembles presentan una correlacion de 0.009, practicamente nula. Los snapshot ensembles presentan la relacion mas alta, con $r=0.879$.
+La magnitud de la asociación cambió entre protocolos. Los random restarts presentaron una correlación de Pearson de 0.428. Los repulsive ensembles presentaron una correlación de 0.009. Los snapshot ensembles presentaron la relación más alta, con una correlación de 0.879.
 
-Tabla 2. Correlacion entre retencion de A despues de B y despues de C.
+Tabla 1. Correlación entre la retención de A después de B y después de C.
 
 | Grupo | n | Pearson | Spearman |
 |---|---:|---:|---:|
@@ -152,60 +170,63 @@ Tabla 2. Correlacion entre retencion de A despues de B y despues de C.
 | Repulsive ensembles | 150 | 0.009 | 0.045 |
 | Snapshot ensembles | 150 | 0.879 | 0.826 |
 
-En random restarts, controlar la exactitud inicial en A y la poblacion conserva una correlacion aproximada de 0.401. Este grupo ofrece la evidencia mas directa dentro del primer experimento, porque sus modelos proceden de inicializaciones independientes.
+### 6.2 Control del ciclo de entrenamiento
 
-La elevada correlacion de snapshots requiere una interpretacion diferente. Los 150 puntos verdes proceden de solamente 15 trayectorias y cada trayectoria aporta diez checkpoints sucesivos. Los snapshots tardios han recibido mas entrenamiento en A y retienen mejor frente a ambos destinos. La exactitud inicial en A correlaciona 0.812 con $R_{A|B}$ y 0.803 con $R_{A|C}$.
+Los 150 snapshots proceden de solamente 15 trayectorias. Cada trayectoria aporta diez checkpoints tomados después de diferentes cantidades acumuladas de entrenamiento. Los snapshots tardíos retienen más A frente a ambos destinos. La exactitud inicial en A correlacionó 0.812 con \(R_{A|B}\) y 0.803 con \(R_{A|C}\).
 
-Cuando se resta a cada retencion la media correspondiente a su ciclo, la correlacion cambia de 0.879 a -0.038. Por lo tanto, gran parte de la linea verde se explica por el entrenamiento acumulado y no por diferencias entre snapshots con el mismo nivel de madurez.
+Al restar a cada retención la media correspondiente a su ciclo, la correlación entre ambas retenciones cambió de 0.879 a -0.038. Este control muestra que gran parte de la asociación observada entre snapshots se relaciona con la madurez compartida de los checkpoints.
 
-<!-- ESPACIO PARA FIGURA 2: analisis de snapshots por ciclo -->
+Este resultado no contradice la correlación global de la Figura 2. Indica que la población heterogénea contiene una fuente adicional de variación: algunos checkpoints han recibido más entrenamiento y esta diferencia mejora simultáneamente ambas retenciones.
 
-Figura 2. Retencion despues de B y C para snapshots coloreados por ciclo de entrenamiento. Los puntos se desplazan de abajo a la izquierda hacia arriba a la derecha conforme aumenta la madurez. Al controlar el ciclo, la correlacion cambia de 0.879 a -0.038.
+### 6.3 Experimento 2: condición comparable
 
-### 4.2 Experimento 2: correlacion con condiciones comparables
+La Figura 3 presenta los resultados de las 100 inicializaciones independientes. Cada adaptación utilizó EWC y se detuvo al alcanzar al menos 90% de exactitud en la tarea destino.
 
-La Figura 3 presenta los resultados del segundo experimento. Cada punto corresponde a una inicializacion independiente. Todos los modelos comienzan las adaptaciones desde una exactitud cercana a 90% en A y se evaluan despues de alcanzar al menos 90% en la tarea destino.
+![Retención en 100 inicializaciones independientes](codigo/figures/retention_experiment2.png)
 
-![Retencion en 100 inicializaciones independientes](codigo/figures/retention_experiment2.png)
+**Figura 3.** Retención de A después de adaptarse independientemente a B y C en 100 inicializaciones. La línea roja muestra el ajuste lineal.
 
-Figura 3. Retencion de A despues de adaptarse independientemente a B y C en 100 inicializaciones. Cada adaptacion utiliza EWC y se detiene al alcanzar al menos 90% de exactitud en la tarea destino.
+La correlación de Pearson fue de 0.232, con un intervalo bootstrap de 95% entre 0.080 y 0.382. La correlación de Spearman fue de 0.234. Todos los modelos alcanzaron el objetivo en A, B y C.
 
-La correlacion de Pearson entre ambas retenciones es
+La retención media después de B fue de 0.579 y la retención media después de C fue de 0.325. La diferencia fue de aproximadamente 25.4 puntos porcentuales. Al igual que en el primer experimento, C produjo más olvido que B.
 
-$$
-r=0.232,
-$$
+Tabla 2. Resumen de los dos experimentos.
 
-con un intervalo bootstrap de 95% entre 0.080 y 0.382. La correlacion de Spearman es 0.234. Todos los modelos alcanzan el objetivo en A, B y C.
+| Experimento | n | Pearson | Spearman | Media \(R_{A|B}\) | Media \(R_{A|C}\) |
+|---|---:|---:|---:|---:|---:|
+| Población heterogénea | 450 | 0.753 | 0.556 | 0.675 | 0.416 |
+| Condición comparable | 100 | 0.232 | 0.234 | 0.579 | 0.325 |
 
-La retencion media de A despues de B es 0.579 y la retencion media despues de C es 0.325. La diferencia es de aproximadamente 25.4 puntos porcentuales. Al igual que en el primer experimento, C produce mas olvido que B.
+La correlación del segundo experimento fue menor. Esto no implica que los experimentos se contradigan. El segundo protocolo eliminó los snapshots encadenados, utilizó un único procedimiento de generación y comparó modelos después de alcanzar objetivos semejantes. Sin embargo, también incorporó EWC y permitió un número variable de actualizaciones. Por esta razón, ambos valores describen protocolos distintos.
 
-La correlacion es menor que en la Figura 1. Esto no significa que los experimentos se contradigan. En el segundo experimento se eliminan los snapshots encadenados, se utiliza un unico protocolo de generacion y se comparan modelos despues de alcanzar objetivos semejantes. Al reducir estas fuentes de variacion, la relacion restante es positiva pero mas debil.
+## 7. Discusión
 
-## 5. Discusion
+La pregunta central es si no olvidar una tarea anticipa no olvidar otra. Si ambas retenciones correlacionan, entonces «no olvidar» es una propiedad del modelo y no solo de la tarea. Eso permitiría buscar, de forma evolutiva, modelos que resistan cambios futuros sin tener que evaluarlos todos.
 
-Los dos experimentos muestran una asociacion positiva entre la retencion frente a B y la retencion frente a C. Sin embargo, la magnitud de esta asociacion depende de como se construye y se compara la poblacion.
+En el primer experimento la correlación global fue positiva (r = 0.75): los modelos que conservaron mejor A frente a B tendieron también a conservarla frente a C. El resultado dependió del método. Fue claro en random restarts (0.43) y snapshots (0.88), pero nulo en repulsive (0.01). La asociación de snapshots se explica por la madurez: al controlar el ciclo cae a ≈ 0. La consistencia existe, pero no en todos los casos.
 
-El primer experimento muestra el patron amplio. En una poblacion de 450 modelos, quienes olvidan menos A al aprender B tambien tienden a olvidarla menos al aprender C. La correlacion global de 0.753 resume esta relacion, pero incluye diferencias entre protocolos y niveles de entrenamiento. En particular, los snapshots aumentan considerablemente la correlacion porque los checkpoints tardios retienen mas frente a ambos destinos.
+El segundo experimento fue más estricto: 100 modelos independientes, EWC y desempeño comparable. La correlación fue menor (r = 0.23, IC95% [0.08, 0.38]) pero siguió siendo positiva. La relación se mantiene, aunque se debilita al igualar las condiciones. En ambos experimentos, C produjo unos 25 puntos porcentuales más de olvido que B: todos olvidan más en la tarea difícil, pero el orden entre modelos se conserva.
 
-El segundo experimento responde una pregunta mas controlada. Los modelos son independientes y se comparan despues de alcanzar condiciones de desempeno semejantes. En este caso, la correlacion disminuye a 0.232. Este valor indica que la retencion contiene una componente transferible, pero que esta componente explica solamente una parte de las diferencias entre modelos.
+Esto es útil para el enfoque evolutivo: la retención frente a una tarea sirve como señal barata de robustez futura, siempre como hipótesis a validar y no como garantía. El estudio se limita a MLP, MNIST y dos rotaciones, y una correlación no prueba causalidad.
 
-La relacion entre ambas figuras permite distinguir dos resultados. Primero, la madurez y el protocolo de entrenamiento influyen de manera importante sobre la retencion. Segundo, incluso despues de reducir estas diferencias, permanece una asociacion positiva entre ambas tareas destino.
+## 8. Conclusiones
 
-Este resultado apoya la intuicion de **misma funcion hoy, distinto potencial manana**. Los modelos pueden comenzar con desempenos similares en A y, aun asi, conservar cantidades diferentes de conocimiento cuando el ambiente cambia. La funcion observable en la tarea inicial no describe completamente la estabilidad futura del sistema.
+En resumen, la retención transfiere parcialmente entre tareas: lo suficiente para guiar la búsqueda evolutiva, pero depende del método y del protocolo.
 
-La tarea destino tambien tiene un efecto importante. En ambos experimentos, aprender C produce aproximadamente 25 puntos porcentuales mas de olvido que aprender B. Por lo tanto, la retencion depende tanto de la configuracion del modelo como de la distancia entre la tarea inicial y la tarea destino.
+## Referencias
 
-El segundo experimento tambien presenta una limitacion. Aunque todos los modelos se evaluan al alcanzar una condicion comparable, no todos entrenan durante la misma cantidad de tiempo. Un modelo que necesita mas actualizaciones tiene mas oportunidades de modificar sus parametros y olvidar A. Ademas, el segundo experimento utiliza EWC y el primero no. Por esta razon, el valor de 0.232 debe interpretarse como el resultado de un protocolo diferente y no como una correccion exacta del valor 0.753.
+D’Angelo, F., & Fortuin, V. (2021). Repulsive deep ensembles are Bayesian. *Advances in Neural Information Processing Systems, 34*, 3451–3465. https://proceedings.neurips.cc/paper_files/paper/2021/hash/1c63926ebcabda26b5cdb31b5cc91efb-Abstract.html
 
-Ambos experimentos utilizan rotaciones de la misma distribucion. Esto permite estudiar cambios relacionados, pero no demuestra resistencia al olvido ante cualquier tarea futura. Un estudio posterior podria utilizar tareas cualitativamente diferentes, repetir el entrenamiento con multiples semillas y comparar modelos mediante un protocolo que controle simultaneamente el desempeno final y el numero de actualizaciones.
+Huang, G., Li, Y., Pleiss, G., Liu, Z., Hopcroft, J. E., & Weinberger, K. Q. (2017). Snapshot ensembles: Train 1, get M for free. In *Proceedings of the 5th International Conference on Learning Representations*. https://openreview.net/forum?id=BJYwwY9ll
 
-## 6. Conclusiones
+Kirkpatrick, J., Pascanu, R., Rabinowitz, N., Veness, J., Desjardins, G., Rusu, A. A., Milan, K., Quan, J., Ramalho, T., Grabska-Barwinska, A., Hassabis, D., Clopath, C., Kumaran, D., & Hadsell, R. (2017). Overcoming catastrophic forgetting in neural networks. *Proceedings of the National Academy of Sciences, 114*(13), 3521–3526. https://doi.org/10.1073/pnas.1611835114
 
-El primer experimento muestra que, en una poblacion heterogenea de 450 modelos evaluados con el mismo presupuesto de adaptacion, la retencion de A despues de aprender B y la retencion despues de aprender C presentan una correlacion global de 0.753. Los modelos que conservaron mejor la tarea original frente a una rotacion tendieron tambien a conservarla mejor frente a la otra.
+LeCun, Y., Bottou, L., Bengio, Y., & Haffner, P. (1998). Gradient-based learning applied to document recognition. *Proceedings of the IEEE, 86*(11), 2278–2324. https://doi.org/10.1109/5.726791
 
-El segundo experimento utiliza 100 inicializaciones independientes y compara los modelos despues de alcanzar condiciones de desempeno semejantes. Bajo este protocolo, la correlacion permanece positiva pero disminuye a 0.232. Esto muestra que una parte de la relacion observada en la poblacion amplia corresponde a diferencias de protocolo y madurez, mientras que otra parte permanece en condiciones mas controladas.
+Lopez-Paz, D., & Ranzato, M. (2017). Gradient episodic memory for continual learning. *Advances in Neural Information Processing Systems, 30*, 6467–6476. https://proceedings.neurips.cc/paper_files/paper/2017/hash/f87522788a2be2d171666752f97ddebb-Abstract.html
 
-Desde la perspectiva de la Unidad 3, los resultados muestran que configuraciones con una funcion actual similar pueden poseer diferente estabilidad futura. La respuesta ante un cambio conocido contiene informacion parcial sobre la respuesta ante otro cambio, aunque esta informacion depende de la poblacion, del protocolo y de la tarea destino.
+McCloskey, M., & Cohen, N. J. (1989). Catastrophic interference in connectionist networks: The sequential learning problem. In G. H. Bower (Ed.), *Psychology of learning and motivation* (Vol. 24, pp. 109–165). Academic Press. https://doi.org/10.1016/S0079-7421(08)60536-8
 
-De esta manera, el experimento no demuestra una propiedad universal de resistencia al olvido, pero si una forma limitada de consistencia entre tareas. Seleccionar o comparar un sistema por lo que hace en el presente es diferente de analizar lo que sera capaz de conservar cuando el ambiente cambie.
+Parisi, G. I., Kemker, R., Part, J. L., Kanan, C., & Wermter, S. (2019). Continual lifelong learning with neural networks: A review. *Neural Networks, 113*, 54–71. https://doi.org/10.1016/j.neunet.2019.01.012
+
+Wagner, G. P., & Altenberg, L. (1996). Complex adaptations and the evolution of evolvability. *Evolution, 50*(3), 967–976. https://doi.org/10.1111/j.1558-5646.1996.tb02339.x
