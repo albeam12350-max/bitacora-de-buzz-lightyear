@@ -1,0 +1,45 @@
+# =============================================================================
+# Experimento de correlacion "train-to-target" con EWC.
+#
+# Diseno:
+#   A: entrenar MLP en 0 grados hasta accuracy val >= target_acc (90%).
+#   B: desde pesos A, adaptar a 45 grados CON EWC hasta que B llegue a >=90%;
+#      medir retencion de A en ese punto.
+#   C: desde los MISMOS pesos A, adaptar a 90 grados CON EWC hasta que C llegue a
+#      >=90%; medir retencion de A en ese punto.
+#   Pregunta: correlacion entre retencion_A|B y retencion_A|C sobre 100 modelos.
+#
+# Hereda de base.yaml (model, data, ewc). Aqui solo lo especifico del experimento.
+# =============================================================================
+method:
+  name: target_corr
+  kind: random_restarts        # 100 minimos A independientes (reinicios aleatorios)
+
+target:
+  target_acc: 0.90             # objetivo de accuracy val
+  tol: 0.02                    # metadato historico; el criterio implementado es accuracy >= target_acc
+  eval_every: 10               # sondear accuracy cada N updates para detectar el cruce
+  max_updates_a: 4000          # tope de seguridad entrenando A (si no llega al objetivo)
+  max_updates_adapt: 4000      # tope de seguridad adaptando a B/C con EWC
+
+population:
+  n_models: 100                # 100 modelos para la correlacion
+  n_populations: 1
+  base_seed: 70000
+
+# Reutiliza el optimizador/batch de A para entrenar A, y el de adapt_b para B/C.
+train_a:
+  optimizer: adam
+  lr: 0.001
+  batch_size: 128
+  data_seed: 777
+
+adapt_b:
+  optimizer: adam
+  lr: 0.001
+  batch_size: 128
+  data_seed: 2024              # B y C comparten orden de minibatches sembrado por angulo
+
+ewc:
+  lambda: 10.0                 # peso EWC (fijo para todos; controla retencion vs velocidad)
+  fisher_samples: 500          # muestras de train A para estimar la Fisher

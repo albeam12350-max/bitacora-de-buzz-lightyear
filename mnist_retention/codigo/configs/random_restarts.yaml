@@ -1,0 +1,12 @@
+# =============================================================================
+# Metodo 1 - Random Restarts (baseline).
+# Hereda de base.yaml (se fusiona en carga). Entrena N modelos desde semillas
+# de inicializacion independientes con arquitectura e hiperparametros identicos.
+# =============================================================================
+method:
+  name: random_restarts
+  kind: random_restarts
+
+train_a:
+  epochs: 20
+  checkpoint_rule: best_val

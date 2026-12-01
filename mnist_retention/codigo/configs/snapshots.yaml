@@ -1,0 +1,20 @@
+# =============================================================================
+# Metodo 2 - Snapshot Ensembles.
+# 3 trayectorias independientes por poblacion; se guardan 10 snapshots por
+# trayectoria -> 30 candidatos por poblacion y 150 en las 5 poblaciones.
+# Los snapshots de una misma trayectoria estan CORRELACIONADOS: se registra
+# trajectory_id para agrupar la incertidumbre por trayectoria.
+# =============================================================================
+method:
+  name: snapshots
+  kind: snapshots
+
+snapshots:
+  n_trajectories: 3          # 3 x 10 = 30 candidatos por poblacion
+  n_cycles: 10               # snapshots por trayectoria (un snapshot al final de cada ciclo)
+  cycle_epochs: 3            # epocas por ciclo de LR ciclico
+  lr_max: 0.001              # LR al inicio de cada ciclo (coseno descendente hasta ~0)
+
+population:
+  # para snapshots, n_models = n_trajectories * n_cycles (se calcula en codigo)
+  n_populations: 5

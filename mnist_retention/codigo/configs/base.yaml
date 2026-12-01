@@ -1,0 +1,94 @@
+# =============================================================================
+# Configuracion base compartida por todos los metodos.
+# Protocolo: seleccion evolutiva de minimos y control de simetrias.
+# Las claves definidas aqui se heredan; cada config de metodo las sobre-escribe.
+# =============================================================================
+
+# ---- Datos y tareas ---------------------------------------------------------
+data:
+  root: data                 # carpeta donde se descarga/cachea MNIST
+  n_train: 50000             # imagenes de entrenamiento
+  n_val: 10000               # imagenes de validacion
+  n_test: 10000              # test oficial de MNIST (nunca se entrena con el)
+  split_seed: 20261104       # semilla FIJA para la particion por id de imagen
+  angle_a: 0                 # tarea A
+  angle_b: 45                # tarea B (seleccion)
+  angle_c: 90                # tarea C (ciega)
+  angle_d: mirror_h          # tarea D (espejo horizontal: reflexion izquierda<->derecha)
+  fill: 0.0                  # relleno de fondo fijo tras rotar
+  interpolation: bilinear    # interpolacion de la rotacion
+
+# ---- Arquitectura -----------------------------------------------------------
+model:
+  in_dim: 784
+  hidden: [256, 256]
+  out_dim: 10
+
+# ---- Entrenamiento de A -----------------------------------------------------
+train_a:
+  optimizer: adam            # adam | sgd
+  lr: 0.001
+  momentum: 0.9              # solo para sgd
+  weight_decay: 0.0
+  batch_size: 128
+  epochs: 20                 # 15-30 para A
+  checkpoint_rule: best_val  # best_val | fixed_epoch
+  fixed_epoch: 20            # usado si checkpoint_rule == fixed_epoch
+  data_seed: 777             # semilla del orden de minibatches de A (fija entre candidatos)
+
+# ---- Poblaciones y escala ---------------------------------------------------
+population:
+  n_models: 30               # 30 por poblacion x 5 poblaciones = 150 random restarts
+  n_populations: 5           # repeticiones independientes para estadistica
+  base_seed: 1000            # semilla base; cada modelo/poblacion deriva de aqui
+
+# ---- Filtro de rendimiento A comparable ------------------------------------
+fairness:
+  acc_band_pp: 0.5           # banda +-0.5 puntos porcentuales respecto a la mediana comun
+
+# ---- Adaptacion a B (seleccion por supervivencia) --------------------------
+adapt_b:
+  budget_updates: 500        # presupuesto fijo de actualizaciones
+  probe_steps: [0, 25, 50, 100, 200, 500]
+  lr: 0.001
+  optimizer: adam
+  batch_size: 128
+  data_seed: 2024            # orden de minibatches de B, fijo entre candidatos
+  retention_drop_max_pp: 5.0 # restriccion: caida de retencion A final <= 5 pp
+  select_top_frac: 0.20      # 20% mejor por tecnica
+  criterion: auc_b           # auc_b (AUC de accuracy B con restriccion de retencion)
+
+# ---- Evaluacion ciega en C --------------------------------------------------
+eval_c:
+  budget_updates: 500
+  probe_steps: [0, 25, 50, 100, 200, 500]
+  lr: 0.001
+  optimizer: adam
+  batch_size: 128
+  data_seed: 3031            # orden de minibatches de C, fijo entre candidatos
+  acc_threshold: 0.80        # umbral de accuracy C definido ANTES del experimento
+
+# ---- Variante EWC (Elastic Weight Consolidation) ---------------------------
+# Adaptacion a C protegiendo los pesos de A (ancla) ponderados por Fisher.
+# Compara modelos GENERALES (buenos en A y B) vs NO GENERALES (buenos en A, flojos
+# en B), ambos adaptados a C con EWC desde los pesos originales de A.
+ewc:
+  lambda: 100.0              # peso del termino EWC
+  fisher_samples: 1000       # muestras de train A para estimar la Fisher
+  general_top_frac: 0.20     # top por desempeno B final -> generales
+  nongeneral_bottom_frac: 0.20  # bottom por desempeno B final -> no generales
+
+# ---- Diversidad / simetrias -------------------------------------------------
+diversity:
+  temperature: 2.0           # temperatura fija para softmax en metricas de diversidad
+  n_ref: 2000                # tamano del conjunto de referencia X_ref (de train A)
+  ref_seed: 909
+
+align:
+  eps: 1.0e-6                 # epsilon para unidades casi nulas en normalizacion de escala
+
+# ---- Infra ------------------------------------------------------------------
+runtime:
+  device: auto               # auto | cpu | cuda | mps
+  num_workers: 2
+  out_root: .                # raiz de salidas (checkpoints/, results/, figures/)

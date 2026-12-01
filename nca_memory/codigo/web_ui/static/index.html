@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>NCA Memoria — Demo interactiva</title>
+<style>
+  :root {
+    --bg: #0f1216; --panel: #171c22; --edge: #263039; --txt: #e6edf3;
+    --muted: #8b98a5; --accent: #4f9dff; --save: #ffb454; --danger: #ff6b6b;
+    --ok: #5ad19a;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font-family: -apple-system, Segoe UI, Roboto, sans-serif;
+    background: var(--bg); color: var(--txt); font-size: 14px;
+  }
+  header {
+    padding: 14px 20px; border-bottom: 1px solid var(--edge);
+    display: flex; align-items: baseline; gap: 14px; flex-wrap: wrap;
+  }
+  header h1 { font-size: 17px; margin: 0; }
+  header .ck { color: var(--muted); font-size: 12px; }
+  main { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; padding: 18px; }
+  @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+  .panel {
+    background: var(--panel); border: 1px solid var(--edge);
+    border-radius: 10px; padding: 16px;
+  }
+  .panel h2 { margin: 0 0 12px; font-size: 14px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .5px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .imgs { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 12px; }
+  .imgcard {
+    background: #10151a; border: 1px solid var(--edge); border-radius: 8px;
+    padding: 8px; text-align: center;
+  }
+  .imgcard.save { border-color: var(--save); box-shadow: 0 0 0 1px var(--save); }
+  .imgcard canvas { display: block; image-rendering: pixelated; cursor: crosshair;
+    background: #000; border-radius: 4px; touch-action: none; }
+  .imgcard .lbl { margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .imgcard label { display: inline-flex; gap: 4px; align-items: center;
+    cursor: pointer; font-size: 11px; }
+  button {
+    background: var(--accent); color: #06101d; border: none; border-radius: 7px;
+    padding: 8px 12px; font-weight: 600; cursor: pointer; font-size: 13px;
+  }
+  button.ghost { background: transparent; color: var(--txt);
+    border: 1px solid var(--edge); font-weight: 500; }
+  button.save { background: var(--save); }
+  button.danger { background: var(--danger); color: #2a0808; }
+  button.ok { background: var(--ok); color: #052117; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 11px;
+    color: var(--muted); }
+  label.field input[type=range] { width: 130px; }
+  label.field .val { color: var(--txt); font-weight: 600; }
+  .viz { display: flex; gap: 18px; flex-wrap: wrap; align-items: flex-start; }
+  .vizcard { text-align: center; }
+  .vizcard canvas { image-rendering: pixelated; background: #000;
+    border: 1px solid var(--edge); border-radius: 6px; }
+  .vizcard .cap { margin-top: 6px; font-size: 11px; color: var(--muted); }
+  .timeline { margin-top: 14px; }
+  .timeline input[type=range] { width: 100%; }
+  .frameinfo { font-size: 12px; color: var(--muted); margin-top: 8px;
+    min-height: 18px; }
+  .phase-present { color: var(--accent); }
+  .phase-disrupt { color: var(--danger); }
+  .phase-recall { color: var(--ok); }
+  .status { font-size: 12px; color: var(--muted); margin-left: auto; }
+  .sep { height: 1px; background: var(--edge); margin: 14px 0; }
+  .hint { color: var(--muted); font-size: 11px; margin-top: 6px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>🧠 NCA Memoria — Demo interactiva</h1>
+  <span class="ck" id="ckpt">cargando…</span>
+  <span class="status" id="status"></span>
+</header>
+
+<main>
+  <!-- LEFT: draw + controls -->
+  <section class="panel">
+    <h2>1 · Dibuja las imágenes</h2>
+    <div class="row" style="margin-bottom:10px">
+      <button class="ghost" id="btnAdd">+ Añadir</button>
+      <button class="ghost" id="btnRemove">− Quitar</button>
+      <button class="ghost" id="btnClearAll">Limpiar todo</button>
+      <label class="field">Grosor
+        <input type="range" id="brush" min="1" max="4" step="1" value="2">
+      </label>
+    </div>
+    <div class="imgs" id="imgs"></div>
+    <p class="hint">Dibuja con el mouse. Marca <b style="color:var(--save)">GUARDAR</b>
+      en la imagen que el sistema debe memorizar.</p>
+
+    <div class="sep"></div>
+    <h2>2 · Parámetros</h2>
+    <div class="row">
+      <label class="field">Pasos por imagen <span class="val" id="vSteps">12</span>
+        <input type="range" id="steps" min="4" max="30" step="1" value="12"></label>
+      <label class="field">Pasos de recall <span class="val" id="vRecall">30</span>
+        <input type="range" id="recall" min="5" max="60" step="1" value="30"></label>
+      <label class="field">Mem leak <span class="val" id="vLeak">0.30</span>
+        <input type="range" id="leak" min="0.05" max="1" step="0.05" value="0.3"></label>
+      <label class="field">Ruido disrupción <span class="val" id="vNoise">0.50</span>
+        <input type="range" id="noise" min="0" max="2" step="0.1" value="0.5"></label>
+    </div>
+
+    <div class="sep"></div>
+    <h2>3 · Acciones</h2>
+    <div class="row">
+      <button class="save" id="btnPresent">▶ Presentar & Guardar</button>
+      <button class="danger" id="btnDisrupt">⚡ Disrumpir comms</button>
+      <button class="ok" id="btnRecall">🔁 Recall</button>
+      <button class="ghost" id="btnReset">↺ Reset</button>
+    </div>
+    <p class="hint">Flujo típico: <b>Reset → Presentar & Guardar → Disrumpir → Recall</b>,
+      luego mueve el slider para ver la evolución.</p>
+  </section>
+
+  <!-- RIGHT: evolution viewer -->
+  <section class="panel">
+    <h2>4 · Evolución del sistema</h2>
+    <div class="viz">
+      <div class="vizcard">
+        <canvas id="vzPixel" width="140" height="140"></canvas>
+        <div class="cap">Creencia / reconstrucción</div>
+      </div>
+      <div class="vizcard">
+        <canvas id="vzComm" width="140" height="140"></canvas>
+        <div class="cap">Energía de comunicaciones</div>
+      </div>
+      <div class="vizcard">
+        <canvas id="vzMem" width="140" height="140"></canvas>
+        <div class="cap">Memoria regional (7×7)</div>
+      </div>
+    </div>
+
+    <div class="timeline">
+      <div class="row">
+        <button class="ghost" id="btnPlay">▶ Play</button>
+        <input type="range" id="tl" min="0" max="0" step="1" value="0" style="flex:1">
+        <span id="frameNum" style="color:var(--muted);font-size:12px">0 / 0</span>
+      </div>
+      <div class="frameinfo" id="frameInfo">Sin frames todavía.</div>
+    </div>
+  </section>
+</main>
+
+<script>
+const GRID = 28;
+let numImages = 3;
+let brushSize = 2;
+let saveIndex = 0;
+const drawCanvases = [];   // {canvas, ctx, data:Float32Array}
+let history = [];
+let playing = false, playTimer = null;
+
+const $ = (id) => document.getElementById(id);
+const statusEl = $("status");
+function setStatus(t){ statusEl.textContent = t || ""; }
+
+// ---------- drawing grid ----------
+function makeImageCard(i){
+  const card = document.createElement("div");
+  card.className = "imgcard" + (i === saveIndex ? " save" : "");
+  const cv = document.createElement("canvas");
+  cv.width = GRID; cv.height = GRID;
+  cv.style.width = "112px"; cv.style.height = "112px";
+  const ctx = cv.getContext("2d");
+  ctx.fillStyle = "#000"; ctx.fillRect(0,0,GRID,GRID);
+  const data = new Float32Array(GRID*GRID);
+  drawCanvases[i] = { canvas: cv, ctx, data };
+
+  let drawing = false;
+  const paint = (ev) => {
+    const r = cv.getBoundingClientRect();
+    const x = Math.floor((ev.clientX - r.left) / r.width * GRID);
+    const y = Math.floor((ev.clientY - r.top) / r.height * GRID);
+    for (let dy=-brushSize+1; dy<brushSize; dy++)
+      for (let dx=-brushSize+1; dx<brushSize; dx++){
+        const nx=x+dx, ny=y+dy;
+        if(nx>=0&&nx<GRID&&ny>=0&&ny<GRID) data[ny*GRID+nx]=1.0;
+      }
+    renderDraw(i);
+  };
+  cv.addEventListener("pointerdown", e=>{drawing=true; cv.setPointerCapture(e.pointerId); paint(e);});
+  cv.addEventListener("pointermove", e=>{ if(drawing) paint(e); });
+  cv.addEventListener("pointerup", ()=>drawing=false);
+  cv.addEventListener("pointerleave", ()=>drawing=false);
+
+  const lbl = document.createElement("div");
+  lbl.className = "lbl"; lbl.textContent = "img #" + (i+1);
+
+  const radioWrap = document.createElement("label");
+  const radio = document.createElement("input");
+  radio.type = "radio"; radio.name = "saveimg"; radio.checked = (i===saveIndex);
+  radio.addEventListener("change", ()=>{ saveIndex=i; refreshCards(); });
+  radioWrap.appendChild(radio);
+  radioWrap.appendChild(document.createTextNode("GUARDAR"));
+
+  const clearBtn = document.createElement("button");
+  clearBtn.className="ghost"; clearBtn.textContent="✕";
+  clearBtn.style.padding="2px 8px"; clearBtn.style.marginLeft="6px";
+  clearBtn.addEventListener("click", ()=>{ data.fill(0); renderDraw(i); });
+
+  card.appendChild(cv); card.appendChild(lbl);
+  const ctr = document.createElement("div"); ctr.className="row";
+  ctr.style.justifyContent="center"; ctr.style.marginTop="4px";
+  ctr.appendChild(radioWrap); ctr.appendChild(clearBtn);
+  card.appendChild(ctr);
+  return card;
+}
+function renderDraw(i){
+  const {ctx, data} = drawCanvases[i];
+  const img = ctx.createImageData(GRID, GRID);
+  for(let p=0;p<GRID*GRID;p++){
+    const v = data[p]*255; img.data[p*4]=v; img.data[p*4+1]=v;
+    img.data[p*4+2]=v; img.data[p*4+3]=255;
+  }
+  ctx.putImageData(img,0,0);
+}
+function refreshCards(){
+  const wrap = $("imgs"); wrap.innerHTML="";
+  drawCanvases.length = numImages;
+  if(saveIndex >= numImages) saveIndex = numImages-1;
+  for(let i=0;i<numImages;i++){
+    const prev = drawCanvases[i] ? drawCanvases[i].data : null;
+    wrap.appendChild(makeImageCard(i));
+    if(prev){ drawCanvases[i].data.set(prev); }
+    renderDraw(i);
+  }
+}
+
+// ---------- viz rendering ----------
+function drawGray(canvasId, flat, w, h){
+  const cv = $(canvasId); const ctx = cv.getContext("2d");
+  const off = document.createElement("canvas"); off.width=w; off.height=h;
+  const octx = off.getContext("2d");
+  const img = octx.createImageData(w,h);
+  for(let p=0;p<w*h;p++){
+    const v = flat[p]; img.data[p*4]=v; img.data[p*4+1]=v;
+    img.data[p*4+2]=v; img.data[p*4+3]=255;
+  }
+  octx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(off,0,0,cv.width,cv.height);
+}
+function drawHeat(canvasId, flat, w, h){
+  const cv = $(canvasId); const ctx = cv.getContext("2d");
+  const off = document.createElement("canvas"); off.width=w; off.height=h;
+  const octx = off.getContext("2d");
+  const img = octx.createImageData(w,h);
+  for(let p=0;p<w*h;p++){
+    const t = flat[p]/255;  // 0..1 -> blue->red heat
+    img.data[p*4]   = Math.round(255*Math.min(1,t*1.6));
+    img.data[p*4+1] = Math.round(255*Math.min(1,Math.max(0,t*1.6-0.3)*0.7));
+    img.data[p*4+2] = Math.round(255*(1-t));
+    img.data[p*4+3] = 255;
+  }
+  octx.putImageData(img,0,0);
+  ctx.imageSmoothingEnabled=false;
+  ctx.clearRect(0,0,cv.width,cv.height);
+  ctx.drawImage(off,0,0,cv.width,cv.height);
+}
+function showFrame(idx){
+  if(!history.length){ return; }
+  idx = Math.max(0, Math.min(history.length-1, idx));
+  const f = history[idx];
+  drawGray("vzPixel", f.pixel, GRID, GRID);
+  drawHeat("vzComm", f.comm, GRID, GRID);
+  drawHeat("vzMem", f.memory, 7, 7);
+  $("tl").value = idx;
+  $("frameNum").textContent = (idx+1) + " / " + history.length;
+  const info = $("frameInfo");
+  info.className = "frameinfo phase-" + f.phase;
+  info.textContent = f.label;
+}
+
+// ---------- API ----------
+async function post(path, body){
+  setStatus("procesando…");
+  const r = await fetch(path, {method:"POST", headers:{"Content-Type":"application/json"},
+    body: JSON.stringify(body||{})});
+  const j = await r.json();
+  setStatus("");
+  return j;
+}
+function applyState(j, jumpToEnd){
+  if(j.checkpoint) $("ckpt").textContent = "checkpoint: " + j.checkpoint;
+  history = j.history || [];
+  const tl = $("tl");
+  tl.max = Math.max(0, history.length-1);
+  const target = jumpToEnd ? history.length-1 : parseInt(tl.value||"0");
+  showFrame(target);
+}
+function currentImages(){ return drawCanvases.map(c => Array.from(c.data)); }
+
+async function doPresent(){
+  const j = await post("/api/present", {
+    images: currentImages(), save_index: saveIndex,
+    steps: parseInt($("steps").value), mem_leak: parseFloat($("leak").value)
+  });
+  applyState(j, true);
+}
+async function doDisrupt(){
+  const j = await post("/api/disrupt", { noise_std: parseFloat($("noise").value) });
+  applyState(j, true);
+}
+async function doRecall(){
+  const j = await post("/api/recall", { steps: parseInt($("recall").value) });
+  applyState(j, true);
+}
+async function doReset(){
+  const j = await post("/api/reset", {});
+  applyState(j, true);
+}
+
+// ---------- playback ----------
+function togglePlay(){
+  playing = !playing;
+  $("btnPlay").textContent = playing ? "⏸ Pause" : "▶ Play";
+  if(playing){
+    if(parseInt($("tl").value) >= history.length-1) $("tl").value = 0;
+    playTimer = setInterval(()=>{
+      let i = parseInt($("tl").value);
+      if(i >= history.length-1){ togglePlay(); return; }
+      showFrame(i+1);
+    }, 60);
+  } else { clearInterval(playTimer); }
+}
+
+// ---------- wire up ----------
+function bindRange(id, valId, fmt){
+  const el=$(id), v=$(valId);
+  const upd=()=>{ v.textContent = fmt ? fmt(el.value) : el.value; };
+  el.addEventListener("input", upd); upd();
+}
+bindRange("steps","vSteps");
+bindRange("recall","vRecall");
+bindRange("leak","vLeak", x=>parseFloat(x).toFixed(2));
+bindRange("noise","vNoise", x=>parseFloat(x).toFixed(2));
+$("brush").addEventListener("input", e=>brushSize=parseInt(e.target.value));
+
+$("btnAdd").addEventListener("click", ()=>{ if(numImages<8){numImages++; refreshCards();} });
+$("btnRemove").addEventListener("click", ()=>{ if(numImages>1){numImages--; refreshCards();} });
+$("btnClearAll").addEventListener("click", ()=>{ drawCanvases.forEach((c,i)=>{c.data.fill(0);renderDraw(i);}); });
+$("btnPresent").addEventListener("click", doPresent);
+$("btnDisrupt").addEventListener("click", doDisrupt);
+$("btnRecall").addEventListener("click", doRecall);
+$("btnReset").addEventListener("click", doReset);
+$("btnPlay").addEventListener("click", togglePlay);
+$("tl").addEventListener("input", e=>showFrame(parseInt(e.target.value)));
+
+refreshCards();
+fetch("/api/state").then(r=>r.json()).then(j=>applyState(j, true));
+</script>
+</body>
+</html>

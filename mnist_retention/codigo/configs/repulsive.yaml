@@ -1,0 +1,25 @@
+# =============================================================================
+# Metodo 3 - Repulsive Functional Ensembles.
+# Poblacion entrenada con CE_A + termino de diversidad entre modelos medido
+# sobre un conjunto de referencia X_ref (de train A, SIN rotaciones 45/90).
+# Diversidad en probabilidades softmax a temperatura fija (no en logits crudos).
+#   L = mean_i CE_A(f_i) + lambda * mean_{i<j} sim(p_i(X_ref), p_j(X_ref))
+# lambda se elige SOLO con validacion A + diversidad en X_ref.
+# =============================================================================
+method:
+  name: repulsive
+  kind: repulsive
+
+repulsive:
+  pop_size: 10               # miembros entrenados conjuntamente por "ronda"
+  n_rounds: 3                # 3 x 10 = 30 candidatos por poblacion
+  lambda_div: 0.5            # peso del termino de repulsion
+  similarity: cosine_softmax # cosine_softmax | l2_prob
+  ref_transform: none        # transformacion generica de X_ref (none para el piloto)
+  pairs_per_step: 0          # 0 = todos los pares (O(N^2)); >0 = muestreo de pares por minibatch
+
+population:
+  n_populations: 5
+
+train_a:
+  epochs: 20
