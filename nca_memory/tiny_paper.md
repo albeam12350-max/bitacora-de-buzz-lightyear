@@ -30,28 +30,28 @@ El sistema opera sobre una malla de 28 × 28 celulas. Todas las celulas comparte
 
 La malla se divide en regiones de 4 × 4 celulas. De esta manera, se obtienen 7 × 7 regiones y cada una conserva un vector de 16 valores continuos. Las 16 celulas de una region leen el mismo vector. A la vez, cada celula propone los 16 valores que deberia contener esa memoria. Las propuestas se promedian de manera independiente en cada region para formar un consenso suave. No se utiliza una mayoria binaria ni un umbral de acuerdo. Cuando la senal `SAVE` esta activa, la memoria se actualiza mediante
 
-\[
+$$
 M_t=(1-\alpha)M_{t-1}+\alpha V_t,
-\]
+$$
 
-donde \(M_t\) es la memoria regional, \(V_t\) es el promedio de las propuestas de las 16 celulas y \(\alpha=0.3\). La actualizacion se repite durante los 25 pasos en los que se presenta la imagen marcada. Por lo tanto, la memoria combina agregacion espacial entre celulas e integracion temporal entre pasos. La memoria completa contiene \(7\times7\times16=784\) valores continuos, el mismo numero de valores que pixeles tiene la imagen. El experimento estudia almacenamiento distribuido y recuperacion, pero no compresion.
+donde $M_t$ es la memoria regional, $V_t$ es el promedio de las propuestas de las 16 celulas y $\alpha=0.3$. La actualizacion se repite durante los 25 pasos en los que se presenta la imagen marcada. Por lo tanto, la memoria combina agregacion espacial entre celulas e integracion temporal entre pasos. La memoria completa contiene $7\times7\times16=784$ valores continuos, el mismo numero de valores que pixeles tiene la imagen. El experimento estudia almacenamiento distribuido y recuperacion, pero no compresion.
 
 Cada una de las cinco imagenes permanece visible durante 25 pasos. La senal `SAVE` se activa solamente durante la imagen seleccionada, por lo que las otras cuatro funcionan como distractores y no modifican la memoria. Despues de los 125 pasos de presentacion, los pixeles de entrada se ponen en cero y el canal de comunicacion se reemplaza por ruido gaussiano,
 
-\[
+$$
 h\sim\mathcal{N}(0,0.5^2).
-\]
+$$
 
 La memoria regional se conserva sin modificaciones. A continuacion, la senal `RECALL` se activa durante 25 pasos. En esta fase, el sistema ya no observa la imagen original y las nuevas propuestas de escritura se ignoran. La reconstruccion depende de la memoria persistente, de los pesos aprendidos, de la identidad local de cada celula y de una nueva dinamica de comunicacion que comienza desde el ruido.
 
 El entrenamiento realiza 500 actualizaciones de Adam con lotes de ocho episodios y una tasa de aprendizaje efectiva de 0,001. Esto equivale aproximadamente a 4,000 episodios de entrenamiento. La funcion objetivo es
 
-\[
+$$
 \mathcal{L}=\mathcal{L}_{\mathrm{BCE}}^{\mathrm{deep}}
 +0.5\mathcal{L}_{\mathrm{Dice}}
 +\mathcal{L}_{\mathrm{contrastiva}}
 +0.05H(M).
-\]
+$$
 
 La entropia cruzada binaria ponderada asigna mayor peso a los pixeles positivos para compensar el predominio del fondo. Esta perdida se aplica a los ultimos seis pasos de recuerdo con pesos linealmente crecientes. La perdida Dice favorece el solapamiento entre la reconstruccion y el objetivo. La perdida contrastiva compara cada reconstruccion con todos los objetivos del lote y premia que se parezca mas a su propia imagen que a las demas. Este termino busca evitar que el sistema produzca el mismo digito promedio en todos los episodios. Finalmente, la penalizacion de entropia favorece valores de memoria cercanos a los extremos del intervalo continuo.
 
@@ -67,9 +67,9 @@ El desempeno se evalua en la primera actualizacion y despues cada 50 actualizaci
 
 La reconstruccion se binariza con un umbral de 0.5. Se calcula la exactitud por pixel y la interseccion sobre union,
 
-\[
+$$
 \operatorname{IoU}=\frac{|\hat{Y}\cap Y|}{|\hat{Y}\cup Y|}.
-\]
+$$
 
 La IoU evalua el solapamiento de la forma reconstruida. La exactitud por pixel se utiliza como medida complementaria, aunque puede aumentar debido a la gran cantidad de pixeles de fondo. Tambien se registra la media de las activaciones de memoria. Aunque el archivo de resultados denomina esta medida `memory_ones_ratio`, la memoria es continua y el valor no representa literalmente una proporcion de bits iguales a uno.
 
