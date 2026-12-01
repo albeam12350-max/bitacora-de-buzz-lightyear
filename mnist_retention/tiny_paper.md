@@ -94,7 +94,7 @@ En este experimento no se controla que todos entrenen durante la misma cantidad 
 Cada punto de la segunda figura representa
 
 $$
-\left(R_{A|B}^{90\%},R_{A|C}^{90\%}\right).
+\left(R_{A|B}^{0.90},R_{A|C}^{0.90}\right).
 $$
 
 La pregunta de este experimento es:
