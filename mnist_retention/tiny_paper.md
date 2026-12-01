@@ -60,9 +60,9 @@ Las rotaciones utilizan interpolación bilineal, conservan la resolución de 28 
 
 Todos los candidatos utilizan la misma red multicapa. La entrada de 784 valores corresponde a la imagen aplanada. La red contiene dos capas ocultas de 256 unidades con activaciones ReLU y una salida de diez logits:
 
-\[
+$$
 784\rightarrow256\rightarrow256\rightarrow10.
-\]
+$$
 
 El modelo no utiliza dropout ni normalización por lotes. Esta arquitectura se mantiene fija para que las diferencias observadas dependan de los pesos y del protocolo de entrenamiento, no de cambios en la estructura de la red.
 
@@ -76,15 +76,15 @@ Primero se entrena cada modelo en A y se guarda su checkpoint. Después se crean
 
 La retención se define como
 
-\[
-R_{A|B}=\operatorname{Acc}_A(\theta_{A\rightarrow B})
-\]
+$$
+R_{A\vert B}=\mathrm{Acc}_A(\theta_{A\rightarrow B})
+$$
 
 y
 
-\[
-R_{A|C}=\operatorname{Acc}_A(\theta_{A\rightarrow C}).
-\]
+$$
+R_{A\vert C}=\mathrm{Acc}_A(\theta_{A\rightarrow C}).
+$$
 
 Un valor mayor representa una mayor conservación de A y, por lo tanto, menos olvido.
 
@@ -100,9 +100,9 @@ Los random restarts y los miembros repulsivos se entrenan durante 20 épocas en 
 
 Después de obtener cada checkpoint, se crean dos copias. Una copia se adapta a B y otra a C. Cada adaptación realiza exactamente 500 actualizaciones de Adam, con tasa de aprendizaje 0.001 y lotes de 128 ejemplos. Al terminar, se evalúa nuevamente la exactitud en A. Cada punto representa
 
-\[
-\left(R_{A|B}^{500},R_{A|C}^{500}\right).
-\]
+$$
+\left(R_{A\vert B}^{500},R_{A\vert C}^{500}\right).
+$$
 
 Este experimento controla el número de actualizaciones posteriores, pero no iguala la madurez inicial ni la exactitud final alcanzada en B y C.
 
@@ -110,18 +110,18 @@ Este experimento controla el número de actualizaciones posteriores, pero no igu
 
 El segundo experimento utiliza 100 inicializaciones independientes. Cada red se entrena en A y se evalúa cada diez actualizaciones. El entrenamiento se detiene cuando alcanza al menos 90% de exactitud de validación o cuando llega al límite de 4,000 actualizaciones.
 
-Desde el mismo checkpoint A se crean dos ramas independientes. Ambas utilizan EWC con \(\lambda=10\). La diagonal de la información de Fisher se estima con 500 ejemplos de A. La función objetivo es
+Desde el mismo checkpoint A se crean dos ramas independientes. Ambas utilizan EWC con $\lambda=10$. La diagonal de la información de Fisher se estima con 500 ejemplos de A. La función objetivo es
 
-\[
-\mathcal{L}=\operatorname{CE}_{\mathrm{destino}}
+$$
+\mathcal{L}=\mathrm{CE}_{\mathrm{destino}}
 +\frac{\lambda}{2}\sum_iF_i(\theta_i-\theta_{A,i})^2.
-\]
+$$
 
 Cada adaptación se detiene cuando alcanza al menos 90% de exactitud en B o C. El número de actualizaciones puede variar entre modelos. Cada punto representa
 
-\[
-\left(R_{A|B}^{90\%},R_{A|C}^{90\%}\right).
-\]
+$$
+\left(R_{A\vert B}^{0.90},R_{A\vert C}^{0.90}\right).
+$$
 
 Este experimento busca igualar aproximadamente la condición de desempeño, pero no el tiempo de entrenamiento. Además, utiliza EWC, mientras que el primer experimento no lo utiliza.
 
@@ -157,7 +157,7 @@ La Figura 2 presenta la relación entre ambas retenciones para los 450 checkpoin
 
 En el conjunto completo, la correlación de Pearson fue de 0.753 y la correlación de Spearman fue de 0.556. Por lo tanto, los modelos que conservaron mejor A después de aprender B también tendieron a conservarla mejor después de aprender C.
 
-La retención media después de B fue de 0.675 y la retención media después de C fue de 0.416. La diferencia fue de aproximadamente 25.9 puntos porcentuales. Todos los puntos aparecen debajo de la línea \(y=x\), lo que indica que C produjo más olvido que B en este protocolo.
+La retención media después de B fue de 0.675 y la retención media después de C fue de 0.416. La diferencia fue de aproximadamente 25.9 puntos porcentuales. Todos los puntos aparecen debajo de la línea $y=x$, lo que indica que C produjo más olvido que B en este protocolo.
 
 La magnitud de la asociación cambió entre protocolos. Los random restarts presentaron una correlación de Pearson de 0.428. Los repulsive ensembles presentaron una correlación de 0.009. Los snapshot ensembles presentaron la relación más alta, con una correlación de 0.879.
 
@@ -172,7 +172,7 @@ Tabla 1. Correlación entre la retención de A después de B y después de C.
 
 ### 6.2 Control del ciclo de entrenamiento
 
-Los 150 snapshots proceden de solamente 15 trayectorias. Cada trayectoria aporta diez checkpoints tomados después de diferentes cantidades acumuladas de entrenamiento. Los snapshots tardíos retienen más A frente a ambos destinos. La exactitud inicial en A correlacionó 0.812 con \(R_{A|B}\) y 0.803 con \(R_{A|C}\).
+Los 150 snapshots proceden de solamente 15 trayectorias. Cada trayectoria aporta diez checkpoints tomados después de diferentes cantidades acumuladas de entrenamiento. Los snapshots tardíos retienen más A frente a ambos destinos. La exactitud inicial en A correlacionó 0.812 con $R_{A\vert B}$ y 0.803 con $R_{A\vert C}$.
 
 Al restar a cada retención la media correspondiente a su ciclo, la correlación entre ambas retenciones cambió de 0.879 a -0.038. Este control muestra que gran parte de la asociación observada entre snapshots se relaciona con la madurez compartida de los checkpoints.
 
@@ -192,7 +192,7 @@ La retención media después de B fue de 0.579 y la retención media después de
 
 Tabla 2. Resumen de los dos experimentos.
 
-| Experimento | n | Pearson | Spearman | Media \(R_{A|B}\) | Media \(R_{A|C}\) |
+| Experimento | n | Pearson | Spearman | Media $R_{A\vert B}$ | Media $R_{A\vert C}$ |
 |---|---:|---:|---:|---:|---:|
 | Población heterogénea | 450 | 0.753 | 0.556 | 0.675 | 0.416 |
 | Condición comparable | 100 | 0.232 | 0.234 | 0.579 | 0.325 |
